@@ -33,12 +33,20 @@ def complete_task(tasks: list[dict], task_id: int) -> None:
     raise ValueError(f"Задача {task_id} не найдена")
 
 
+def filter_tasks(tasks: list[dict], status: str) -> list[dict]:
+    if status == "all":
+        return tasks
+    if status not in {"open", "done"}:
+        raise ValueError(f"Неизвестный статус: {status}")
+    return [task for task in tasks if task["done"] == (status == "done")]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Трекер учебных задач")
     parser.add_argument("--file", type=Path, default=Path(".study-tasks.json"))
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("add").add_argument("title")
-    commands.add_parser("list")
+    commands.add_parser("list").add_argument("--status", choices=["all", "open", "done"], default="all")
     commands.add_parser("done").add_argument("id", type=int)
     args = parser.parse_args()
     try:
@@ -52,7 +60,7 @@ def main() -> None:
             save_tasks(args.file, tasks)
             print("Задача выполнена")
         else:
-            for task in tasks:
+            for task in filter_tasks(tasks, args.status):
                 mark = "x" if task["done"] else " "
                 print(f"{task['id']}. [{mark}] {task['title']}")
     except (ValueError, OSError) as exc:
